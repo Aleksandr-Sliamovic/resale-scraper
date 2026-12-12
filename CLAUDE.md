@@ -7,7 +7,8 @@ Vinted and Vestiaire Collective, plus a bookmarklet-based import for Grailed and
 outlet sourcing page (`/sourcing`: Sotto Sotto, Bessette, Italist, Miinto, Otrium, Vitkac) that ranks
 items by expected resale profit, and a
 Saved items page (`/saved`) with their listing texts. `vinted-scraper/README.md`
-is the user-facing doc; keep it in sync when behavior changes.
+is the detailed user-facing doc and the root `README.md` the GitHub front page (setup, safe use);
+keep both in sync when behavior changes.
 
 ## Commands
 
