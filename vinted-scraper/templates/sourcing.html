@@ -1,0 +1,741 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Outlet Sourcing</title>
+<script src="/static/theme.js"></script>
+<style>
+  :root {
+    --bg: #f6f7f8; --panel: #fff; --text: #1d2327; --muted: #6b7378;
+    --border: #e2e5e8; --accent: #09787f; --accent-ink: #fff; --new: #e8a200;
+    --good: #1e7d3a; --bad: #b3261e; --danger: #c0392b;
+  }
+  :root[data-theme=dark] { --bg: #121416; --panel: #1b1e21; --text: #e6e8ea; --muted: #949ba1;
+            --border: #2c3135; --accent: #2fb3ba; --accent-ink: #062224; --good: #5cc97a; --bad: #f2867c; }
+  :root { color-scheme: light; } :root[data-theme=dark] { color-scheme: dark; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 14px/1.4 system-ui, -apple-system, "Segoe UI", sans-serif;
+         background: var(--bg); color: var(--text); }
+  header { padding: 14px 24px; border-bottom: 1px solid var(--border); background: var(--panel);
+           display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+  header h1 { margin: 0; font-size: 18px; }
+  header .dot { width: 10px; height: 10px; border-radius: 50%; background: var(--accent); }
+  header nav { margin-left: auto; display: flex; gap: 16px; }
+  header nav a { color: var(--muted); text-decoration: none; }
+  header nav a.on { color: var(--text); font-weight: 600; }
+  main { display: grid; grid-template-columns: 290px 1fr; min-height: calc(100vh - 53px); }
+  aside { background: var(--panel); border-right: 1px solid var(--border); padding: 18px 20px;
+          position: sticky; top: 0; align-self: start; max-height: 100vh; overflow: auto; }
+  label, .lbl { display: block; font-size: 12px; font-weight: 600; color: var(--muted);
+          margin: 14px 0 6px; text-transform: uppercase; letter-spacing: .04em; }
+  input, select, textarea { width: 100%; padding: 7px 9px; border: 1px solid var(--border); border-radius: 6px;
+                  background: var(--bg); color: var(--text); font: inherit; }
+  textarea { resize: vertical; min-height: 120px; }
+  .row { display: flex; gap: 8px; }
+  .checks label { display: flex; align-items: center; gap: 8px; text-transform: none; font-weight: 400;
+                  color: var(--text); margin: 6px 0; letter-spacing: 0; font-size: 14px; }
+  .checks input { width: auto; }
+  .checks.shops label { align-items: flex-start; font-size: 13px; line-height: 1.3; }
+  .checks.shops input { margin-top: 2px; }
+  .checks.shops .muted { font-size: 11.5px; }
+  button { cursor: pointer; border: 1px solid var(--border); background: var(--panel); color: var(--text);
+           padding: 7px 12px; border-radius: 6px; font: inherit; }
+  button.primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); font-weight: 600; }
+  button.wide { width: 100%; margin-top: 10px; padding: 9px; }
+  button:disabled { opacity: .55; cursor: default; }
+  .hint { color: var(--muted); font-size: 12px; margin: 5px 0 0; }
+  .block { margin-top: 18px; padding-top: 12px; border-top: 1px solid var(--border); }
+  .bar { height: 6px; background: var(--border); border-radius: 3px; overflow: hidden; margin-top: 8px; }
+  .bar div { height: 100%; width: 0; background: var(--accent); transition: width .3s; }
+  section { padding: 18px 24px; min-width: 0; }
+  .toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-bottom: 14px; }
+  .toolbar .stats { color: var(--muted); margin-right: auto; }
+  .toolbar select { width: auto; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 14px; }
+  .card { background: var(--panel); border: 1px solid var(--border); border-radius: 10px; overflow: hidden;
+          display: flex; flex-direction: column; cursor: pointer; position: relative; text-align: left; padding: 0; }
+  .cardwrap { position: relative; display: flex; }
+  .cardwrap .card { flex: 1; }
+  .star { position: absolute; bottom: 8px; right: 8px; width: 32px; height: 32px; padding: 0; border-radius: 50%;
+          font-size: 17px; line-height: 1; display: grid; place-items: center; background: var(--panel); }
+  .star.on { color: var(--new); border-color: var(--new); }
+  .card:hover { box-shadow: 0 6px 18px rgba(0,0,0,.08); }
+  .card.worth { border-color: var(--good); box-shadow: 0 0 0 1px var(--good); }
+  .card img { width: 100%; aspect-ratio: 2/3; object-fit: cover; background: var(--border); display: block; }
+  .card .body { padding: 9px 10px 10px; display: flex; flex-direction: column; gap: 2px; }
+  .card .title { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .card .meta { color: var(--muted); font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .card .price { font-weight: 700; margin-top: 3px; }
+  .card .price s { color: var(--muted); font-weight: 400; font-size: 12px; }
+  .card .verdict { margin-top: 6px; padding-top: 6px; border-top: 1px dashed var(--border); font-size: 12px; }
+  .badge { position: absolute; top: 8px; left: 8px; background: var(--new); color: #000;
+           font-size: 11px; font-weight: 700; padding: 2px 6px; border-radius: 4px; }
+  .disc { position: absolute; top: 8px; right: 8px; background: rgba(0,0,0,.6); color: #fff;
+          font-size: 11px; font-weight: 700; padding: 2px 6px; border-radius: 10px; }
+  .plat { display: inline-block; font-size: 10px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase;
+          padding: 1px 6px; border-radius: 4px; color: #fff; vertical-align: 1px; }
+  .plat.vinted { background: #09787f; } .plat.vestiaire { background: #222; }
+  .plat.grailed { background: #7a4a12; } .plat.sellpy { background: #b0306a; }
+  .pos { color: var(--good); font-weight: 600; } .neg { color: var(--bad); font-weight: 600; }
+  .muted { color: var(--muted); }
+  .empty { color: var(--muted); text-align: center; padding: 70px 20px; }
+  .error { color: var(--danger); }
+  dialog { border: 1px solid var(--border); border-radius: 12px; background: var(--panel); color: var(--text);
+           padding: 0; width: min(1000px, calc(100vw - 24px)); max-height: calc(100vh - 32px); }
+  dialog::backdrop { background: rgba(0,0,0,.45); }
+  .dlg-head { display: flex; align-items: center; gap: 10px; padding: 14px 18px; border-bottom: 1px solid var(--border);
+              position: sticky; top: 0; background: var(--panel); z-index: 1; }
+  .dlg-head h2 { margin: 0; font-size: 17px; flex: 1; }
+  .dlg-body { padding: 16px 18px 20px; }
+  .photos { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 6px; }
+  .photos img { height: 220px; border-radius: 8px; background: var(--border); }
+  table { border-collapse: collapse; width: 100%; font-size: 13px; }
+  th, td { text-align: right; padding: 6px 8px; border-bottom: 1px solid var(--border); white-space: nowrap; }
+  th:first-child, td:first-child { text-align: left; }
+  th { color: var(--muted); font-weight: 600; font-size: 12px; }
+  tr.best td { background: color-mix(in srgb, var(--good) 10%, transparent); }
+  .tablewrap { overflow-x: auto; }
+  .comps { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 8px; margin: 8px 0 4px; }
+  .comp { font-size: 11px; color: inherit; text-decoration: none; border: 1px solid var(--border); border-radius: 6px; overflow: hidden; }
+  .comp img { width: 100%; aspect-ratio: 1; object-fit: cover; background: var(--border); display: block; }
+  .comp div { padding: 4px 6px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .tabs { display: flex; gap: 6px; margin: 10px 0; flex-wrap: wrap; }
+  .tabs button.on { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .facts { color: var(--muted); }
+  .facts b { color: var(--text); font-weight: 600; }
+  h3 { font-size: 14px; margin: 20px 0 8px; }
+  .settings-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 0 14px; }
+  .ptable input { width: 80px; padding: 4px 6px; text-align: right; }
+  .ptable td, .ptable th { padding: 3px 6px; }
+  .note { background: var(--bg); border: 1px solid var(--border); border-radius: 8px; padding: 10px 12px;
+          font-size: 13px; color: var(--muted); margin: 10px 0; }
+  details.sizes { border: 1px solid var(--border); border-radius: 6px; background: var(--bg); }
+  details.sizes summary { padding: 7px 9px; cursor: pointer; display: flex; gap: 8px; white-space: nowrap; overflow: hidden; }
+  details.sizes summary span { flex: 1; overflow: hidden; text-overflow: ellipsis; }
+  details.sizes #sizeList { max-height: 260px; overflow: auto; padding: 0 9px 6px; border-top: 1px solid var(--border); }
+  details.sizes .checks label, #sizeList label { margin: 3px 0; font-size: 13px; }
+  .sgroup { font-size: 11px; font-weight: 600; color: var(--muted); text-transform: uppercase; margin: 8px 0 2px; }
+  .sales input, .sales select { padding: 4px 6px; width: auto; }
+  .sales input[type=number] { width: 80px; }
+  @media (max-width: 760px) {
+    main { grid-template-columns: 1fr; }
+    aside { position: static; max-height: none; border-right: 0; border-bottom: 1px solid var(--border); }
+    section { padding: 14px 16px; }
+    .grid { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
+    .two { grid-template-columns: 1fr; }
+    header nav { margin-left: 0; width: 100%; }
+  }
+  .theme-pick { width: auto !important; padding: 4px 6px; border: 1px solid var(--border); border-radius: 6px;
+                background: var(--bg); color: var(--text); font: inherit; font-size: 13px; }
+</style>
+</head>
+<body>
+<header>
+  <span class="dot"></span><h1>Resale Scraper</h1>
+  <nav><a href="/">Search marketplaces</a><a href="/sourcing" class="on">Sourcing</a><a href="/saved">Saved items</a><a href="/grailed" target="_blank">Grailed / Sellpy bookmark</a></nav>
+  <select data-theme-pick class="theme-pick" aria-label="Colour theme"></select>
+</header>
+<main>
+  <aside>
+    <span class="lbl" style="margin-top:0">Shops to scan</span>
+    <div class="checks shops" id="shopList"></div>
+    <button id="scan" class="primary wide">Scan selected shops</button>
+    <p class="hint" id="scanHint"></p>
+    <div id="taskBox" hidden>
+      <div class="bar"><div id="taskBar"></div></div>
+      <p class="hint" id="taskMsg"></p>
+      <button id="stop" class="wide">Stop</button>
+    </div>
+
+    <div class="block">
+      <label for="q" style="margin-top:0">Filter</label>
+      <input id="q" placeholder="brand or words">
+      <div class="row">
+        <div style="flex:1"><label for="gender">Gender</label>
+          <select id="gender"><option value="">All</option><option value="women">Women</option><option value="men">Men</option></select></div>
+        <div style="flex:1"><label for="type">Type</label><select id="type"><option value="">All</option></select></div>
+      </div>
+      <label for="shop">Shop</label><select id="shop"><option value="">All shops</option></select>
+      <span class="lbl">Size</span>
+      <details class="sizes" id="sizeBox"><summary><span id="sizeSum">All sizes</span><a href="#" id="sizeClear" hidden>clear</a></summary>
+        <div class="checks" id="sizeList"></div></details>
+      <div class="row">
+        <div style="flex:1"><label for="minDisc">Min discount %</label><input id="minDisc" type="number" min="0" max="100" placeholder="0"></div>
+        <div style="flex:1"><label for="maxPrice">Max price €</label><input id="maxPrice" type="number" min="0" placeholder="any"></div>
+      </div>
+      <div class="checks" style="margin-top:10px">
+        <label><input type="checkbox" id="onlyAvail" checked> In stock</label>
+        <label><input type="checkbox" id="onlyNew"> New in last scan</label>
+        <label><input type="checkbox" id="onlyAnalyzed"> Analyzed</label>
+        <label><input type="checkbox" id="onlyWorth"> Worth buying (≥ min profit)</label>
+        <label title="Hides analyzed items whose best platform still loses money after the risk allowance"><input type="checkbox" id="hideLoss" checked> Hide items that could lose money</label>
+      </div>
+    </div>
+
+    <div class="block">
+      <span class="lbl" style="margin-top:0">Analyze</span>
+      <div class="checks">
+        <label><input type="radio" name="nMode" value="all" checked> All shown items <span class="muted" id="nAll"></span></label>
+        <label><input type="radio" name="nMode" value="custom"> First <input id="nAnalyze" type="number" min="1" value="30" style="width:80px" disabled> shown items</label>
+      </div>
+      <button id="analyze" class="primary wide">Find comparables &amp; profit</button>
+      <p class="hint">Searches Vinted + Vestiaire (sold and for sale) once per brand / type / gender,
+        3 requests each at ~2 s. Results are cached for <span id="maxAge">48</span> h.</p>
+    </div>
+
+    <div class="block">
+      <span class="lbl" style="margin-top:0">Grailed &amp; Sellpy comps</span>
+      <p class="hint" id="poolInfo" style="margin-top:0">None yet.</p>
+      <p class="hint">Search the brand + item on Grailed (sold page for sale prices) or Sellpy, click the
+        <a href="/grailed" target="_blank">bookmark</a>, then press <b>Ctrl+V</b> here.</p>
+      <p class="hint" id="pasteMsg"></p>
+    </div>
+
+    <div class="block row">
+      <button id="openSettings" style="flex:1">Fees &amp; settings</button>
+      <button id="openSales" style="flex:1">Sales log</button>
+    </div>
+  </aside>
+
+  <section>
+    <div class="toolbar">
+      <span class="stats" id="stats"></span>
+      <select id="sort" aria-label="Sort">
+        <option value="profit">Profit (highest first)</option>
+        <option value="price">Price: low to high</option>
+        <option value="price_desc">Price: high to low</option>
+        <option value="newest">Newest first</option>
+        <option value="oldest">Oldest first</option>
+        <option value="discount">Discount (highest first)</option>
+      </select>
+    </div>
+    <div id="error" class="error"></div>
+    <div id="grid" class="grid"></div>
+    <div id="more" class="empty" hidden></div>
+  </section>
+</main>
+
+<dialog id="detail"><div class="dlg-head"><h2 id="dTitle"></h2><a id="dLink" target="_blank" rel="noopener">Open in shop ↗</a><button id="dSave"></button><button data-close>Close</button></div><div class="dlg-body" id="dBody"></div></dialog>
+<dialog id="settingsDlg"><div class="dlg-head"><h2>Fees &amp; settings</h2><button id="resetSettings">Reset to defaults</button><button id="saveSettings" class="primary">Save &amp; recalculate</button><button data-close>Close</button></div><div class="dlg-body" id="sBody"></div></dialog>
+<dialog id="salesDlg"><div class="dlg-head"><h2>Sales log</h2><button data-close>Close</button></div><div class="dlg-body" id="lBody"></div></dialog>
+
+<script>
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const eur = (v, d = 0) => v == null ? '–' : '€' + Number(v).toLocaleString('en', { minimumFractionDigits: d, maximumFractionDigits: d });
+const signed = v => v == null ? '–' : `<span class="${v >= 0 ? 'pos' : 'neg'}">${v >= 0 ? '+' : '−'}${eur(Math.abs(v))}</span>`;
+const LABEL = { vinted: 'Vinted', vestiaire: 'Vestiaire', grailed: 'Grailed', sellpy: 'Sellpy' };
+const plat = p => p ? `<span class="plat ${p}">${LABEL[p] || p}</span>` : '';
+const api = async (url, opts = {}) => {
+  const res = await fetch(url, { headers: { 'Content-Type': 'application/json' }, ...opts,
+    body: opts.body && typeof opts.body !== 'string' ? JSON.stringify(opts.body) : opts.body });
+  const d = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(d.error || `HTTP ${res.status}`);
+  return d;
+};
+document.querySelectorAll('dialog [data-close]').forEach(b => b.addEventListener('click', () => b.closest('dialog').close()));
+
+// Rough size of a full scan of each shop (one request every ~2 s).
+const SCAN_COST = { sottosotto: '~35 requests, 1–2 min', bessette: '~4 requests', italist: 'up to ~600 requests, ~25 min',
+  miinto: '~830 sale pages, ~35 min', otrium: '~1500 pages, ~1 h', vitkac: '~400 sale pages, ~20 min' };
+let shops = [];
+let items = [], settings = null, shown = [], polling = null, lastTaskStatus = null;
+const PAGE = 120;
+let limit = PAGE;
+
+// ---- list ------------------------------------------------------------------------------
+async function load() {
+  const d = await api('/api/sourcing/items');
+  items = d.items;
+  const types = [...new Set(items.map(i => i.type).filter(Boolean))].sort();
+  const sel = $('#type'), cur = sel.value;
+  sel.innerHTML = '<option value="">All</option>' + types.map(t => `<option ${t === cur ? 'selected' : ''}>${esc(t)}</option>`).join('');
+  shops = d.shops || [];
+  renderShops();
+  const ssel = $('#shop'), scur = ssel.value;
+  ssel.innerHTML = '<option value="">All shops</option>' + shops.filter(x => x.items).map(x =>
+    `<option value="${x.key}" ${x.key === scur ? 'selected' : ''}>${esc(x.name)} (${x.items})</option>`).join('');
+  showPool(d.pool);
+  renderSizes();
+  render();
+  if (d.task && d.task.status === 'running') watchTask();
+}
+
+function chosenShops() {
+  try { const v = JSON.parse(localStorage.getItem('scanShops')); if (Array.isArray(v)) return v; } catch (e) {}
+  return ['sottosotto'];
+}
+function renderShops() {
+  const chosen = chosenShops();
+  $('#shopList').innerHTML = shops.map(x => `<label><input type="checkbox" value="${x.key}" ${chosen.includes(x.key) ? 'checked' : ''}>
+    <span>${esc(x.name)} <span class="muted">· ${x.items ? x.items + ' items' : 'not scanned'}${x.last_scan ? ', ' + new Date(x.last_scan * 1000).toLocaleDateString() : ''}
+    <br>${SCAN_COST[x.key] || ''}</span></span></label>`).join('');
+  $('#shopList').querySelectorAll('input').forEach(el => el.onchange = () => {
+    const v = [...$('#shopList').querySelectorAll('input:checked')].map(e => e.value);
+    try { localStorage.setItem('scanShops', JSON.stringify(v)); } catch (e) {}
+  });
+  $('#scanHint').textContent = 'Shops are scanned one after another at the usual ~2 s per request. Stop keeps what was read so far.';
+}
+
+function showPool(pool) {
+  if (!pool || !pool.length) { $('#poolInfo').textContent = 'None yet.'; return; }
+  const by = {};
+  pool.forEach(r => { by[r.source] = by[r.source] || { sold: 0, active: 0 }; by[r.source][r.sold ? 'sold' : 'active'] += r.n; });
+  $('#poolInfo').innerHTML = Object.entries(by).map(([s, c]) => `${LABEL[s]}: ${c.sold} sold, ${c.active} for sale`).join('<br>');
+}
+
+function score(i, key) {
+  const b = i.best_summary;
+  switch (key) {
+    case 'profit': return b ? b.risk_profit : -1e9;   // not analyzed / no comps sink to the end
+    case 'price': return -(i.price || 0);
+    case 'price_desc': return i.price || 0;
+    case 'newest': return i.first_seen || 0;          // first time a scan saw it
+    case 'oldest': return -(i.first_seen || 0);
+    case 'discount': return i.discount || 0;
+  }
+  return 0;
+}
+
+// ---- sizes: shops write the same size many ways ("M", "Medium", "IT48 | M", "37 1/2 EU", "TU") ----
+const LETTER = { XXXS: '3XS', '3XS': '3XS', XXS: '2XS', '2XS': '2XS', XS: 'XS', S: 'S', SMALL: 'S', M: 'M', MEDIUM: 'M',
+  L: 'L', LARGE: 'L', XL: 'XL', 'X-LARGE': 'XL', XXL: '2XL', '2XL': '2XL', XXXL: '3XL', '3XL': '3XL', XXXXL: '4XL', '4XL': '4XL', '5XL': '5XL' };
+const LETTER_ORDER = ['3XS', '2XS', 'XS', 'S', 'M', 'L', 'XL', '2XL', '3XL', '4XL', '5XL'];
+const SYSTEMS = ['IT', 'EU', 'FR', 'UK', 'US'];
+const sizeCache = new Map();
+function normSize(raw) {
+  if (sizeCache.has(raw)) return sizeCache.get(raw);
+  let t = String(raw).trim().toUpperCase().replace(/\s+/g, ' ').replace(/\s?(1\/2|½)/g, '.5').replace(',', '.')
+    .replace(/^(WOMEN|MEN|TEMP-)\s*/, '').replace(/\s*\(.*\)$/, '');   // "WOMEN L", "TEMP-M", "XS (44 EU)"
+  let out = null;
+  if (/^(TU|OS|O\/S|U|UNI|UNICA|UNISEX|ONE ?SIZE|ONESIZE|TAGLIA UNICA|NS)( IT)?$/.test(t)) out = 'One size';
+  else {
+    const parts = t.split(/\s*[|\/]\s*/);   // "IT40|S", "EU36/US6": the letter or the first system wins
+    out = parts.map(p => LETTER[p]).find(Boolean) || null;
+    if (!out) {
+      const p = parts[0];
+      let m;
+      if ((m = p.match(/^W ?(\d{2})(?: ?L ?\d{2})?$/))) out = 'W' + m[1];
+      else if ((m = p.match(/^(IT|EU|FR|UK|US) ?(\d+(?:\.5)?)$/))) out = `${m[2]} ${m[1]}`;
+      else if ((m = p.match(/^(\d+(?:\.5)?) ?(IT|EU|FR|UK|US)$/))) out = `${m[1]} ${m[2]}`;
+      else out = p;
+    }
+  }
+  sizeCache.set(raw, out);
+  return out;
+}
+function sizeGroup(s) {
+  if (LETTER_ORDER.includes(s)) return [0, LETTER_ORDER.indexOf(s)];
+  if (s === 'One size') return [1, 0];
+  let m;
+  if ((m = s.match(/^W(\d+)$/))) return [2, +m[1]];
+  if ((m = s.match(/^([\d.]+) (\w+)$/)) && SYSTEMS.includes(m[2])) return [3 + SYSTEMS.indexOf(m[2]), +m[1]];
+  if (/^[\d.]+$/.test(s)) return [8, +s];
+  return [9, 0];
+}
+const GROUP_NAMES = ['Letter', '', 'Waist', 'IT', 'EU', 'FR', 'UK', 'US', 'Number (no system)', 'Other'];
+const sizeSel = new Set();
+function renderSizes() {
+  const count = new Map();
+  items.forEach(i => new Set((i.sizes || []).map(normSize)).forEach(s => count.set(s, (count.get(s) || 0) + 1)));
+  [...sizeSel].forEach(s => count.has(s) || sizeSel.delete(s));
+  const list = [...count.keys()].sort((a, b) => { const x = sizeGroup(a), y = sizeGroup(b);
+    return x[0] - y[0] || x[1] - y[1] || a.localeCompare(b); });
+  let html = '', g = -1;
+  list.forEach(s => {
+    const gr = sizeGroup(s)[0];
+    if (gr !== g) { g = gr; if (GROUP_NAMES[g]) html += `<div class="sgroup">${GROUP_NAMES[g]}</div>`; }
+    html += `<label><input type="checkbox" value="${esc(s)}" ${sizeSel.has(s) ? 'checked' : ''}> ${esc(s)} <span class="muted">${count.get(s)}</span></label>`;
+  });
+  $('#sizeList').innerHTML = html || '<span class="muted">No sizes yet.</span>';
+  showSizeSummary();
+}
+function showSizeSummary() {
+  $('#sizeSum').textContent = !sizeSel.size ? 'All sizes' : [...sizeSel].join(', ');
+  $('#sizeClear').hidden = !sizeSel.size;
+}
+$('#sizeList').addEventListener('change', e => {
+  if (!e.target.matches('input')) return;
+  e.target.checked ? sizeSel.add(e.target.value) : sizeSel.delete(e.target.value);
+  showSizeSummary(); limit = PAGE; render();
+});
+$('#sizeClear').onclick = e => { e.preventDefault(); sizeSel.clear(); renderSizes(); limit = PAGE; render(); };
+const sizeOk = i => !sizeSel.size || (i.sizes || []).some(s => sizeSel.has(normSize(s)));
+
+// Could lose money = analyzed, and even the best platform's risk-adjusted profit is below zero.
+const isLoss = i => !!(i.best_summary && i.best_summary.risk_profit < 0);
+
+function filtered() {
+  const q = $('#q').value.trim().toLowerCase(), g = $('#gender').value, t = $('#type').value, sh = $('#shop').value;
+  const minD = +$('#minDisc').value || 0, maxP = +$('#maxPrice').value || Infinity;
+  const key = $('#sort').value;
+  return items.filter(i =>
+      (!q || `${i.brand} ${i.title} ${i.type}`.toLowerCase().includes(q)) &&
+      (!g || i.gender === g) && (!t || i.type === t) && (!sh || i.source === sh) && sizeOk(i) &&
+      (i.discount || 0) >= minD && (i.price || 0) <= maxP &&
+      (!$('#onlyAvail').checked || i.available) && (!$('#onlyNew').checked || i.is_new) &&
+      (!$('#onlyAnalyzed').checked || i.analyzed_at) && (!$('#onlyWorth').checked || i.worth_it) &&
+      (!$('#hideLoss').checked || !isLoss(i)))
+    .sort((a, b) => score(b, key) - score(a, key));
+}
+
+function render() {
+  shown = filtered();
+  const analyzed = items.filter(i => i.analyzed_at).length, worth = items.filter(i => i.worth_it).length;
+  const losses = items.filter(isLoss).length, saved = items.filter(i => i.saved).length;
+  $('#stats').textContent = items.length ? `${shown.length} shown · ${items.length} products · ${analyzed} analyzed · ${worth} worth buying`
+    + ($('#hideLoss').checked && losses ? ` · ${losses} hidden (could lose money)` : '') + (saved ? ` · ${saved} saved` : '') : '';
+  if (!items.length) {
+    $('#grid').innerHTML = '';
+    $('#more').hidden = false;
+    $('#more').textContent = 'No products yet. Tick one or more shops and click “Scan selected shops”.';
+    return;
+  }
+  $('#nAll').textContent = `(${shown.length})`;
+  $('#grid').innerHTML = shown.slice(0, limit).map(i => {
+    const b = i.best_summary;
+    const verdict = !i.analyzed_at ? '<span class="muted">Not analyzed yet</span>'
+      : !b ? '<span class="muted">No comparable listings found</span>'
+      : `${plat(i.best)} sell ~${eur(b.price)} · ${signed(b.risk_profit)}<br>
+         <span class="muted">~${b.days} days · ${eur(b.per_week, 1)}/week · confidence ${Math.round(b.confidence * 100)}%</span>
+         ${settings && b.n_eff < settings.min_evidence ? '<br><span class="neg">Thin data — check comps</span>' : ''}`;
+    return `<div class="cardwrap"><button class="card ${i.worth_it ? 'worth' : ''}" data-id="${esc(i.id)}">
+      ${i.is_new ? '<span class="badge">NEW</span>' : ''}
+      ${i.discount ? `<span class="disc">−${i.discount}%</span>` : ''}
+      <img loading="lazy" src="${esc(i.photo || '')}" alt="">
+      <div class="body">
+        <div class="title">${esc(i.brand)}</div>
+        <div class="meta shopname">${esc(i.shop || '')}</div>
+        <div class="meta">${esc([i.type, i.gender, i.season && i.year ? i.season + ' ' + i.year : i.season].filter(Boolean).join(' · '))}</div>
+        <div class="meta">${esc((i.sizes || []).join(', ') || '—')}</div>
+        <div class="price">${eur(i.price, 2)} ${i.retail ? `<s>${eur(i.retail)}</s>` : ''}</div>
+        <div class="verdict">${verdict}</div>
+      </div></button>
+      <button class="star ${i.saved ? 'on' : ''}" data-save="${esc(i.id)}" title="${i.saved ? 'Saved — click to remove' : 'Save to Saved items'}"
+        aria-label="${i.saved ? 'Remove from saved items' : 'Save item'}">${i.saved ? '★' : '☆'}</button></div>`;
+  }).join('');
+  $('#more').hidden = shown.length <= limit && shown.length > 0;
+  $('#more').innerHTML = !shown.length ? 'Nothing matches these filters.'
+    : `Showing ${limit} of ${shown.length}. <button id="showMore">Show more</button>`;
+  const sm = $('#showMore'); if (sm) sm.onclick = () => { limit += PAGE; render(); };
+}
+['#q', '#gender', '#type', '#shop', '#minDisc', '#maxPrice', '#onlyAvail', '#onlyNew', '#onlyAnalyzed', '#onlyWorth', '#hideLoss', '#sort']
+  .forEach(s => $(s).addEventListener('input', () => { limit = PAGE; render(); }));
+$('#grid').addEventListener('click', e => {
+  const st = e.target.closest('[data-save]');
+  if (st) { toggleSave(st.dataset.save); return; }
+  const c = e.target.closest('.card'); if (c) openDetail(c.dataset.id);
+});
+
+async function toggleSave(id) {
+  const it = items.find(i => i.id === id), on = !(it ? it.saved : current && current.saved);
+  try {
+    if (on) await api('/api/saved', { method: 'POST', body: { id } });
+    else await api('/api/saved/' + encodeURIComponent(id), { method: 'DELETE' });
+  } catch (e) { $('#error').textContent = e.message; return; }
+  if (it) it.saved = on;
+  if (current && current.id === id) { current.saved = on; showSaveBtn(); }
+  render();
+}
+function showSaveBtn() {
+  $('#dSave').textContent = current.saved ? '★ Saved' : '☆ Save';
+  $('#dSave').title = current.saved ? 'Remove from Saved items' : 'Keep this item and its listing texts on the Saved items page';
+  $('#dSave').classList.toggle('primary', !current.saved);
+}
+$('#dSave').onclick = () => current && toggleSave(current.id);
+
+// ---- tasks -------------------------------------------------------------------------------
+async function startTask(url, body) {
+  $('#error').textContent = '';
+  try { await api(url, { method: 'POST', body: body || {} }); watchTask(); }
+  catch (e) { $('#error').textContent = e.message; }
+}
+$('#scan').onclick = () => {
+  const keys = [...$('#shopList').querySelectorAll('input:checked')].map(e => e.value);
+  if (!keys.length) { $('#error').textContent = 'Tick at least one shop to scan.'; return; }
+  startTask('/api/sourcing/scan', { shops: keys });
+};
+$('#analyze').onclick = () => {
+  const all = document.querySelector('input[name=nMode]:checked').value === 'all';
+  const ids = (all ? shown : shown.slice(0, Math.max(1, +$('#nAnalyze').value || 30))).map(i => i.id);
+  if (!ids.length) { $('#error').textContent = 'No items shown to analyze.'; return; }
+  if (ids.length > 300) {
+    // One search set (3 requests, ~6 s) per new brand / type / gender; cached ones cost nothing.
+    const keys = new Set((all ? shown : shown.slice(0, ids.length)).filter(i => !i.analyzed_at)
+      .map(i => `${i.brand}|${i.type}|${i.gender}`.toLowerCase()));
+    const min = Math.ceil(keys.size * 6 / 60);
+    if (!confirm(`Analyze ${ids.length.toLocaleString()} items? Up to ${keys.size.toLocaleString()} new brand / type / gender searches, `
+      + `roughly ${min < 90 ? min + ' min' : (min / 60).toFixed(1) + ' h'}. You can stop at any time and keep what's done.`)) return;
+  }
+  startTask('/api/sourcing/analyze', { ids });
+};
+document.querySelectorAll('input[name=nMode]').forEach(r => r.onchange = () => {
+  $('#nAnalyze').disabled = r.value === 'all' && r.checked;
+});
+$('#stop').onclick = () => api('/api/sourcing/stop', { method: 'POST' });
+
+function watchTask() {
+  if (polling) return;
+  $('#taskBox').hidden = false;
+  $('#scan').disabled = $('#analyze').disabled = true;
+  polling = setInterval(async () => {
+    const t = await api('/api/sourcing/task').catch(() => null);
+    if (!t) return;
+    // A scan's length isn't known up front: the bar only shows that requests are going out.
+    const pct = t.total ? 100 * t.done / t.total : (t.kind === 'scan' ? (t.done % 40) * 2.5 : 0);
+    $('#taskBar').style.width = pct + '%';
+    $('#taskMsg').textContent = `${t.message} · ${t.requests} requests · ${Math.round(t.elapsed)} s`
+      + (t.warnings.length ? ` · ⚠ ${t.warnings[t.warnings.length - 1]}` : '');
+    if (t.status !== 'running') {
+      clearInterval(polling); polling = null;
+      $('#scan').disabled = $('#analyze').disabled = false;
+      $('#stop').hidden = true;
+      if (t.status === 'error') $('#error').textContent = t.message;
+      await load();
+      $('#stop').hidden = false;
+      setTimeout(() => { if (!polling) $('#taskBox').hidden = true; }, 8000);
+    } else if (t.kind === 'analyze' && t.done !== lastTaskStatus) {
+      lastTaskStatus = t.done; load();   // show results as they come in
+    }
+  }, 1500);
+}
+
+// ---- detail ------------------------------------------------------------------------------
+let current = null, curTab = null;
+const rk = r => r.risk_profit > 0 ? r.per_week : r.risk_profit / 1e4 - 1e3;   // same order as pricing.rank_key
+async function openDetail(id) {
+  const p = await api('/api/sourcing/items/' + encodeURIComponent(id));
+  current = p;
+  showSaveBtn();
+  $('#dTitle').textContent = `${p.brand} — ${p.type || p.title}`;
+  $('#dLink').href = p.url;
+  $('#dLink').textContent = `Open on ${(shops.find(x => x.key === (p.source || 'sottosotto')) || {}).name || 'shop'} ↗`;
+  const a = p.analysis;
+  const facts = [
+    ['Price', `${eur(p.price, 2)}${p.retail ? ` (retail ${eur(p.retail)}, −${p.discount}%)` : ''}`],
+    ['Sizes', (p.sizes || []).join(', ') || '—'], ['Season', [p.season, p.year].filter(Boolean).join(' ') || '—'],
+    ['Gender', p.gender || '—'], ['Colours', (p.colors || []).join(', ') || '—'],
+    ['Shop title', p.title], ['Details', p.details || '—'],
+  ];
+  let html = `<div class="photos">${(p.photos || []).map(u => `<img loading="lazy" src="${esc(u)}" alt="">`).join('')}</div>
+    <div class="facts" style="margin-top:10px">${facts.map(([k, v]) => `${k}: <b>${esc(v)}</b>`).join(' · ')}</div>`;
+  if (!a) {
+    html += `<div class="note">Not analyzed yet. <button id="analyzeOne" class="primary">Find comparables &amp; profit</button></div>`;
+  } else {
+    const rows = Object.values(a.platforms).sort((x, y) => (y.price != null) - (x.price != null) || (x.price != null && rk(y) - rk(x)));
+    html += `<h3>Profit by platform <span class="muted" style="font-weight:400">· buy cost ${eur(a.buy_cost, 2)}
+      (${eur(p.price, 2)} + ${eur(a.inbound_shipping)} shipping)</span></h3>
+      <div class="tablewrap"><table><thead><tr><th>Platform</th><th>Comps (sold / for sale)</th><th>Expected sale</th><th>List at</th>
+      <th>Fees</th><th>Ship out</th><th>Returns</th><th>Profit</th><th>Risk</th><th>Risk-adj.</th><th>Days</th><th>€ / week</th></tr></thead><tbody>
+      ${rows.map(r => r.price == null
+        ? `<tr><td>${plat(r.platform)}</td><td colspan="11" style="text-align:left" class="muted">${esc(r.note || 'No data')}</td></tr>`
+        : `<tr class="${r.platform === a.best ? 'best' : ''}"><td>${plat(r.platform)}</td>
+          <td>${r.stats.n_sold} / ${r.stats.n_active} <span class="muted">(${Math.round(r.confidence * 100)}%)</span></td>
+          <td title="median of comps ${eur(r.stats.median)}, range ${eur(r.stats.p25)}–${eur(r.stats.p75)}">${eur(r.price)}</td>
+          <td>${eur(r.list_price)}</td><td>−${eur(r.fees, 2)}</td><td>−${eur(r.outbound)}</td>
+          <td title="${Math.round(r.return_rate * 100)}% return rate">−${eur(r.returns, 2)}</td>
+          <td>${signed(r.profit)}</td><td>−${eur(r.risk)}</td><td>${signed(r.risk_profit)}</td>
+          <td title="${esc(r.demand_note || '')}">${r.days}</td><td>${signed(r.per_week)}</td></tr>`).join('')}
+      </tbody></table></div>
+      <p class="hint">Expected sale = weighted median of matching listings (sold count 1×, for-sale 0.5× at a discount),
+        corrected by your sales log. Risk = how much lower it could land when comps are few. Hover cells for details.
+        ${a.worth_it ? '' : `Not marked worth buying: needs ≥ ${eur(settings ? settings.min_profit : 15)} risk-adjusted profit from
+        at least ${settings ? settings.min_evidence : 2} comps (sold = 1, for sale = ½).`}</p>`;
+    html += rows.filter(r => r.comps && r.comps.length).map(r => `<h3>${plat(r.platform)} comparables
+      <span class="muted" style="font-weight:400">· range ${eur(r.stats.p25)}–${eur(r.stats.p75)}</span></h3>
+      <div class="comps">${r.comps.map(c => `<a class="comp" href="${esc(c.url)}" target="_blank" rel="noopener noreferrer">
+        <img loading="lazy" src="${esc(c.photo || '')}" alt=""><div><b>${eur(c.price)}</b> ${c.sold ? '<span class="pos">SOLD</span>' : ''}</div>
+        <div class="muted">${esc(c.title || '')}</div></a>`).join('')}</div>`).join('');
+    const order = Object.values(a.platforms).filter(r => r.price != null).sort((x, y) => rk(y) - rk(x)).map(r => r.platform);
+    const tabs = [...order, ...Object.keys(p.listings).filter(k => !order.includes(k))];
+    curTab = order[0] || tabs[0];
+    html += `<h3>Listing text</h3><div class="tabs" id="ltabs">${tabs.map(t => `<button data-t="${t}">${LABEL[t]}</button>`).join('')}</div>
+      <div id="lpane"></div>
+      <h3>Log it</h3>
+      <div class="row" style="flex-wrap:wrap;align-items:end">
+        <div><label>Platform</label><select id="logPlat">${tabs.map(t => `<option value="${t}">${LABEL[t]}</option>`).join('')}</select></div>
+        <div><label>Listed on</label><input id="logDate" type="date" value="${new Date().toISOString().slice(0, 10)}"></div>
+        <div><label>List price €</label><input id="logPrice" type="number" step="1" style="width:100px"></div>
+        <button id="logBtn" class="primary">Add to sales log</button>
+      </div><p class="hint" id="logMsg">Logs the purchase as listed. Mark it sold later in the Sales log; that teaches the estimates.</p>`;
+  }
+  $('#dBody').innerHTML = html;
+  if (!a) {
+    $('#analyzeOne').onclick = () => { $('#detail').close(); startTask('/api/sourcing/analyze', { ids: [p.id] }); };
+  } else {
+    $('#ltabs').onclick = e => { const b = e.target.closest('button'); if (b) { curTab = b.dataset.t; showListing(); } };
+    $('#logPlat').onchange = () => { $('#logPrice').value = (a.platforms[$('#logPlat').value] || {}).list_price || ''; };
+    $('#logPlat').value = curTab; $('#logPlat').onchange();
+    $('#logBtn').onclick = logSale;
+    showListing();
+  }
+  if (!$('#detail').open) $('#detail').showModal();
+}
+
+function showListing(override) {
+  const l = override || current.listings[curTab];
+  document.querySelectorAll('#ltabs button').forEach(b => b.classList.toggle('on', b.dataset.t === curTab));
+  const row = current.analysis.platforms[curTab] || {};
+  $('#lpane').innerHTML = `
+    <div class="two"><div>
+      <label>Title</label><input id="lt" value="${esc(l.title)}">
+      <label>Tags</label><input id="ltags" value="${esc((l.tags || []).join(', '))}">
+      <label>Suggested price</label><div>${row.list_price != null ? `List at <b>${eur(row.list_price)}</b>, expect ~${eur(row.price)} after offers` : '<span class="muted">No price data for this platform</span>'}</div>
+      <div class="row" style="margin-top:12px;flex-wrap:wrap">
+        <button data-copy="lt">Copy title</button><button data-copy="ld">Copy description</button>
+        <button id="aiBtn">${l.source === 'claude' ? 'Rewrite again with Claude' : 'Write with Claude'}</button>
+      </div><p class="hint" id="aiMsg">${l.source === 'claude' ? 'Written by Claude from the shop photos and facts — check it before posting.' : 'Template text. “Write with Claude” uses the photos too (needs an Anthropic API key).'}</p>
+    </div><div><label>Description</label><textarea id="ld" rows="12">${esc(l.description)}</textarea></div></div>`;
+  // Saved items keep edited text (shown again on the Saved items page).
+  $('#lpane').querySelectorAll('#lt, #ltags, #ld').forEach(el => el.onchange = async () => {
+    if (!current.saved) return;
+    const tab = curTab, body = { platform: tab, title: $('#lt').value, description: $('#ld').value,
+      tags: $('#ltags').value.split(',').map(t => t.trim()).filter(Boolean) };
+    try {
+      const d = await api('/api/saved/' + encodeURIComponent(current.id), { method: 'PATCH', body });
+      current.listings = d.listings; $('#aiMsg').innerHTML = '<span class="pos">Saved ✓</span>';
+    } catch (e) { $('#aiMsg').innerHTML = `<span class="error">${esc(e.message)}</span>`; }
+  });
+  $('#lpane').querySelectorAll('[data-copy]').forEach(b => b.onclick = () => {
+    navigator.clipboard.writeText($('#' + b.dataset.copy).value); b.textContent = 'Copied ✓';
+    setTimeout(() => b.textContent = b.dataset.copy === 'lt' ? 'Copy title' : 'Copy description', 1500);
+  });
+  $('#aiBtn').onclick = async () => {
+    const tab = curTab;
+    $('#aiBtn').disabled = true; $('#aiMsg').textContent = 'Asking Claude…';
+    try {
+      const d = await api(`/api/sourcing/items/${encodeURIComponent(current.id)}/listing`, { method: 'POST', body: { platform: tab } });
+      current.listings[tab] = d;
+      if (curTab === tab) showListing();
+    } catch (e) { $('#aiMsg').innerHTML = `<span class="error">${esc(e.message)}</span>`; $('#aiBtn').disabled = false; }
+  };
+}
+
+async function logSale() {
+  const pl = $('#logPlat').value, row = current.analysis.platforms[pl] || {};
+  try {
+    await api('/api/sales', { method: 'POST', body: {
+      product_id: current.id, platform: pl, brand: current.brand, type: current.type,
+      title: `${current.brand} ${current.type || ''}`.trim(), buy_cost: current.analysis.buy_cost,
+      predicted_price: row.price, predicted_days: row.days, list_price: $('#logPrice').value,
+      listed_at: $('#logDate').value, status: 'listed' } });
+    $('#logMsg').innerHTML = '<span class="pos">Added to the sales log.</span>';
+  } catch (e) { $('#logMsg').innerHTML = `<span class="error">${esc(e.message)}</span>`; }
+}
+
+// ---- settings ------------------------------------------------------------------------------
+const PFIELDS = [
+  ['fee_pct', 'Commission %'], ['low_threshold', 'Low-price below €'], ['low_pct', 'Low-price commission %'],
+  ['low_flat', 'Low-price flat fee €'], ['min_fee', 'Min commission €'], ['payment_pct', 'Payment %'],
+  ['payment_fixed', 'Payment fixed €'], ['listing_fee', 'Listing fee €'], ['share_low', 'Sellpy: your share % (low)'],
+  ['split_at', 'Sellpy: split at €'], ['share_high', 'Sellpy: your share % (above)'], ['outbound_shipping', 'Your shipping cost €'],
+  ['return_rate', 'Return rate (0–1)'], ['return_cost', 'Cost per return €'], ['relist_markdown', 'Markdown on relist (0–1)'],
+  ['base_days', 'Typical days to sell'], ['active_discount', 'For-sale → sold price factor'], ['list_markup', 'List above expected (0–1)'],
+];
+let settingsMeta = null;
+async function loadSettings() {
+  settingsMeta = await api('/api/sourcing/settings');
+  settings = settingsMeta.settings;
+  $('#maxAge').textContent = settings.comps_max_age_hours;
+}
+function renderSettings(s) {
+  const opt = (list, v) => list.map(x => `<option ${x === v ? 'selected' : ''}>${x}</option>`).join('');
+  const plats = Object.keys(s.platforms);
+  $('#sBody').innerHTML = `<div class="settings-grid">
+    <div><label>Handling days</label><input data-k="handling_days" type="number" value="${s.handling_days}"></div>
+    <div><label>Min profit €</label><input data-k="min_profit" type="number" value="${s.min_profit}"></div>
+    <div><label>Min comps (sold = 1, for sale = ½)</label><input data-k="min_evidence" type="number" step="0.5" value="${s.min_evidence}"></div>
+    <div><label>Vinted country</label><select data-k="vinted_region">${opt(settingsMeta.vinted_regions, s.vinted_region)}</select></div>
+    <div><label>Vestiaire region</label><select data-k="vestiaire_region">${opt(settingsMeta.vestiaire_regions, s.vestiaire_region)}</select></div>
+    <div><label>Listing language</label><input data-k="listing_language" value="${esc(s.listing_language)}"></div>
+    <div><label>Ships from (Grailed texts)</label><input data-k="ships_from" value="${esc(s.ships_from)}" placeholder="country, optional"></div>
+    <div><label>Re-search comps after (h)</label><input data-k="comps_max_age_hours" type="number" value="${s.comps_max_age_hours}"></div>
+    <div><label>USD → EUR</label><input data-fx="USD" type="number" step="0.01" value="${s.fx.USD}"></div>
+    <div><label>GBP → EUR</label><input data-fx="GBP" type="number" step="0.01" value="${s.fx.GBP}"></div>
+  </div>
+  <h3>Shops you buy from</h3>
+  <div class="tablewrap"><table class="ptable"><thead><tr><th>Shop</th><th>Shipping to you €</th><th>Free shipping over € (0 = never)</th><th>Extra costs % (import VAT / duties)</th></tr></thead>
+  <tbody>${Object.entries(s.shops).map(([k, c]) => `<tr><td>${esc(c.label)}</td>${['inbound_shipping', 'free_shipping_over', 'extra_pct'].map(f =>
+      `<td><input type="number" step="any" data-shop="${k}" data-f="${f}" value="${c[f]}"></td>`).join('')}</tr>`).join('')}</tbody></table></div>
+  <h3>Platforms</h3>
+  <div class="tablewrap"><table class="ptable"><thead><tr><th></th>${plats.map(p => `<th><label style="margin:0;display:flex;gap:6px;justify-content:flex-end;align-items:center;text-transform:none">
+      <input type="checkbox" data-p="${p}" data-f="enabled" ${s.platforms[p].enabled ? 'checked' : ''} style="width:auto"> ${LABEL[p]}</label></th>`).join('')}</tr></thead>
+  <tbody>${PFIELDS.map(([f, name]) => `<tr><td>${name}</td>${plats.map(p => s.platforms[p][f] === undefined ? '<td class="muted">—</td>'
+      : `<td><input type="number" step="any" data-p="${p}" data-f="${f}" value="${s.platforms[p][f]}"></td>`).join('')}</tr>`).join('')}</tbody></table></div>
+  <div class="note">Defaults come from each platform's published seller fees as of Nov 2026 — check them against your own account:
+    Vinted charges private sellers nothing (the buyer pays protection + shipping). Vestiaire's commission depends on price and country
+    (flat fee below a threshold, then a percentage, plus ~3% payment processing). Grailed takes 9% (6% under ~$120) plus 4.99% + $0.49
+    processing for international payouts; you pay shipping. Sellpy pays you 40% of the first €50 and 70% above, minus €1.20 per item.
+    Sotto Sotto defaults to €10 shipping, free over €100. The other shops' shipping costs are rough guesses:
+    check each shop's terms for your country. Bessette ships from the UK; if its prices don't include import VAT/duties, add them as extra %.</div>`;
+}
+$('#openSettings').onclick = async () => { await loadSettings(); renderSettings(settings); $('#settingsDlg').showModal(); };
+$('#resetSettings').onclick = () => renderSettings(JSON.parse(JSON.stringify(settingsMeta.defaults)));
+$('#saveSettings').onclick = async () => {
+  const s = JSON.parse(JSON.stringify(settings));
+  $('#sBody').querySelectorAll('[data-k]').forEach(el => { s[el.dataset.k] = el.type === 'number' ? +el.value : el.value; });
+  $('#sBody').querySelectorAll('[data-fx]').forEach(el => { s.fx[el.dataset.fx] = +el.value; });
+  $('#sBody').querySelectorAll('[data-shop]').forEach(el => { s.shops[el.dataset.shop][el.dataset.f] = +el.value; });
+  $('#sBody').querySelectorAll('[data-p]').forEach(el => {
+    s.platforms[el.dataset.p][el.dataset.f] = el.type === 'checkbox' ? el.checked : +el.value; });
+  $('#saveSettings').disabled = true;
+  try { await api('/api/sourcing/settings', { method: 'POST', body: s }); await loadSettings(); await load(); $('#settingsDlg').close(); }
+  catch (e) { alert(e.message); }
+  $('#saveSettings').disabled = false;
+};
+
+// ---- sales log ------------------------------------------------------------------------------
+async function renderSales() {
+  const d = await api('/api/sales');
+  const L = d.learned;
+  const learnedRows = Object.entries(L).map(([k, v]) => `<tr><td>${esc(k.replace('|', ' · '))}</td><td>×${v.price.toFixed(2)}</td>
+    <td>×${v.days.toFixed(2)}</td><td>${v.sold}</td><td>${v.returned}</td></tr>`).join('');
+  $('#lBody').innerHTML = !d.sales.length ? '<p class="muted">Nothing logged yet. Open an analyzed item and use “Add to sales log” when you buy and list it.</p>' : `
+    <div class="tablewrap"><table class="sales"><thead><tr><th>Item</th><th>Platform</th><th>Cost</th><th>Predicted</th><th>Listed</th>
+      <th>Status</th><th>Sold for €</th><th>Sold on</th><th>Profit</th><th></th></tr></thead><tbody>
+    ${d.sales.map(s => `<tr data-id="${s.id}"><td>${esc(s.title || s.product_id)}</td><td>${plat(s.platform)}</td><td>${eur(s.buy_cost, 2)}</td>
+      <td>${eur(s.predicted_price)} / ${s.predicted_days ?? '–'} d</td><td>${esc(s.listed_at || '')}</td>
+      <td><select data-f="status">${['listed', 'sold', 'returned', 'unsold'].map(x => `<option ${x === s.status ? 'selected' : ''}>${x}</option>`).join('')}</select></td>
+      <td><input data-f="sold_price" type="number" step="any" value="${s.sold_price ?? ''}"></td>
+      <td><input data-f="sold_at" type="date" value="${esc(s.sold_at || '')}"></td>
+      <td>${s.sold_price != null && s.buy_cost != null ? signed(s.sold_price - s.buy_cost) + '<span class="muted"> before fees</span>' : '–'}</td>
+      <td><button data-del>Delete</button></td></tr>`).join('')}</tbody></table></div>
+    <h3>What the log has taught the model</h3>
+    ${learnedRows ? `<div class="tablewrap"><table><thead><tr><th>Platform · brand</th><th>Price factor</th><th>Days factor</th><th>Sold</th><th>Returned</th></tr></thead>
+      <tbody>${learnedRows}</tbody></table></div>` : '<p class="muted">Mark items sold (with price and date) to start correcting the estimates.</p>'}
+    <p class="hint">Factors multiply future estimates: ×1.10 price means you've sold ~10% above prediction. They start at ×1.00 and
+      move as outcomes accumulate (3 pseudo-observations of “as predicted” keep a single sale from swinging them).</p>`;
+  $('#lBody').querySelectorAll('tr[data-id] [data-f]').forEach(el => el.onchange = async () => {
+    const tr = el.closest('tr'), body = {};
+    tr.querySelectorAll('[data-f]').forEach(x => body[x.dataset.f] = x.value);
+    if (body.sold_price && body.status === 'listed') body.status = 'sold';
+    if (body.status === 'sold' && !body.sold_at) body.sold_at = new Date().toISOString().slice(0, 10);
+    await api('/api/sales/' + tr.dataset.id, { method: 'PATCH', body });
+    renderSales(); load();
+  });
+  $('#lBody').querySelectorAll('[data-del]').forEach(b => b.onclick = async () => {
+    if (!confirm('Delete this sales-log entry?')) return;
+    await api('/api/sales/' + b.closest('tr').dataset.id, { method: 'DELETE' }); renderSales(); load();
+  });
+}
+$('#openSales').onclick = async () => { await renderSales(); $('#salesDlg').showModal(); };
+
+// ---- bookmarklet paste: Grailed / Sellpy comps ---------------------------------------------
+document.addEventListener('paste', async e => {
+  const text = (e.clipboardData || window.clipboardData).getData('text');
+  if (!text || !text.trimStart().startsWith('{"resaleScraper"')) return;
+  e.preventDefault();
+  try {
+    const d = await api('/api/sourcing/comps', { method: 'POST', body: { items: JSON.parse(text).items } });
+    $('#pasteMsg').innerHTML = `<span class="pos">${LABEL[d.source]}: ${d.added} new of ${d.received} pasted${d.sold ? ` (${d.sold} sold)` : ''}.
+      Re-scored ${d.recomputed} analyzed items.</span>`;
+    showPool(d.pool); load();
+  } catch (err) { $('#pasteMsg').innerHTML = `<span class="error">${esc(err.message)}</span>`; }
+});
+
+loadSettings().then(load).catch(e => $('#error').textContent = e.message);
+</script>
+</body>
+</html>

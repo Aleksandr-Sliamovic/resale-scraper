@@ -1,0 +1,422 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Resale Scraper</title>
+<script src="/static/theme.js"></script>
+<style>
+  :root {
+    --bg: #f6f7f8; --panel: #fff; --text: #1d2327; --muted: #6b7378;
+    --border: #e2e5e8; --accent: #09787f; --accent-ink: #fff; --new: #e8a200;
+    --danger: #c0392b;
+  }
+  :root[data-theme=dark] { --bg: #121416; --panel: #1b1e21; --text: #e6e8ea; --muted: #949ba1;
+            --border: #2c3135; --accent: #2fb3ba; --accent-ink: #062224; }
+  :root { color-scheme: light; } :root[data-theme=dark] { color-scheme: dark; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 14px/1.4 system-ui, -apple-system, "Segoe UI", sans-serif;
+         background: var(--bg); color: var(--text); }
+  header { padding: 16px 24px; border-bottom: 1px solid var(--border); background: var(--panel);
+           display: flex; align-items: center; gap: 12px; }
+  header h1 { margin: 0; font-size: 18px; }
+  header .dot { width: 10px; height: 10px; border-radius: 50%; background: var(--accent); }
+  main { display: grid; grid-template-columns: 290px 1fr; min-height: calc(100vh - 57px); }
+  aside { background: var(--panel); border-right: 1px solid var(--border); padding: 20px;
+          position: sticky; top: 0; align-self: start; max-height: 100vh; overflow: auto; }
+  label { display: block; font-size: 12px; font-weight: 600; color: var(--muted);
+          margin: 14px 0 6px; text-transform: uppercase; letter-spacing: .04em; }
+  input, select { width: 100%; padding: 8px 10px; border: 1px solid var(--border); border-radius: 6px;
+                  background: var(--bg); color: var(--text); font: inherit; }
+  .row { display: flex; gap: 8px; }
+  select:disabled { opacity: .45; }
+  .checks label { display: flex; align-items: center; gap: 8px; text-transform: none;
+                  font-weight: 400; color: var(--text); margin: 6px 0; letter-spacing: 0; font-size: 14px; }
+  .checks input { width: auto; }
+  button { cursor: pointer; border: 1px solid var(--border); background: var(--panel); color: var(--text);
+           padding: 8px 12px; border-radius: 6px; font: inherit; }
+  button.primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent);
+                   width: 100%; margin-top: 18px; padding: 10px; font-weight: 600; }
+  button:disabled { opacity: .6; cursor: wait; }
+  .markets { display: flex; flex-direction: column; gap: 6px; }
+  .markets .market { display: flex; align-items: center; gap: 8px; margin: 0; text-transform: none;
+                     letter-spacing: 0; font-size: 14px; font-weight: 400; color: var(--text); }
+  .markets .market input { width: auto; }
+  .markets .market select { width: auto; margin-left: auto; padding: 4px 8px; }
+  .src { position: absolute; bottom: 8px; left: 8px; font-size: 10px; font-weight: 700; letter-spacing: .04em;
+         text-transform: uppercase; padding: 2px 6px; border-radius: 4px; color: #fff; }
+  .src.vinted { background: #09787f; }
+  .src.vestiaire { background: #222; }
+  .src.grailed { background: #7a4a12; }
+  .src.sellpy { background: #b0306a; }
+  header nav { margin-left: auto; display: flex; gap: 16px; }
+  header nav a { color: var(--muted); text-decoration: none; }
+  .grailed-row { padding-left: 22px; }
+  .grailed-row a { margin-left: auto; color: var(--accent); font-size: 13px; }
+  .imgwrap { position: relative; }
+  .card .price s { color: var(--muted); font-weight: 400; font-size: 12px; }
+  .deep { margin-top: 14px; padding-top: 10px; border-top: 1px solid var(--border); }
+  .hint { color: var(--muted); font-size: 12px; margin: 4px 0 0; }
+  .bar { height: 6px; background: var(--border); border-radius: 3px; overflow: hidden; }
+  .bar div { height: 100%; width: 0; background: var(--accent); transition: width .3s; }
+  .bar.indeterminate div { width: 30%; animation: slide 1.2s ease-in-out infinite; }
+  @keyframes slide { from { margin-left: -30%; } to { margin-left: 100%; } }
+  .more { color: var(--muted); text-align: center; padding: 16px; }
+  .watch { margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--border); }
+  section { padding: 20px 24px; min-width: 0; }
+  .toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-bottom: 16px; }
+  .toolbar .stats { color: var(--muted); margin-right: auto; }
+  .toolbar input { width: 200px; }
+  .toolbar select { width: auto; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 14px; }
+  .card { background: var(--panel); border: 1px solid var(--border); border-radius: 10px; overflow: hidden;
+          display: flex; flex-direction: column; text-decoration: none; color: inherit; position: relative;
+          transition: transform .1s, box-shadow .1s; }
+  .card:hover { transform: translateY(-2px); box-shadow: 0 6px 18px rgba(0,0,0,.08); }
+  .card.new { border-color: var(--new); box-shadow: 0 0 0 2px var(--new); }
+  .badge { position: absolute; top: 8px; left: 8px; background: var(--new); color: #000;
+           font-size: 11px; font-weight: 700; padding: 2px 6px; border-radius: 4px; }
+  .card img { width: 100%; aspect-ratio: 31/43; object-fit: cover; background: var(--border); display: block; }
+  .card .body { padding: 10px; display: flex; flex-direction: column; gap: 3px; }
+  .card .title { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .card .meta { color: var(--muted); font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .card .price { font-size: 16px; font-weight: 700; margin-top: 4px; }
+  .card .price small { color: var(--muted); font-weight: 400; font-size: 12px; }
+  .fav { position: absolute; top: 8px; right: 8px; background: rgba(0,0,0,.55); color: #fff;
+         font-size: 11px; padding: 2px 6px; border-radius: 10px; }
+  .empty { color: var(--muted); text-align: center; padding: 80px 20px; }
+  .error { color: var(--danger); margin-bottom: 12px; }
+  .spinner { display: inline-block; width: 14px; height: 14px; border: 2px solid currentColor;
+             border-right-color: transparent; border-radius: 50%; animation: spin .7s linear infinite;
+             vertical-align: -2px; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  @media (max-width: 760px) {
+    main { grid-template-columns: 1fr; }
+    aside { position: static; max-height: none; border-right: 0; border-bottom: 1px solid var(--border); }
+    section { padding: 16px; }
+    .grid { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
+  }
+  .theme-pick { width: auto !important; padding: 4px 6px; border: 1px solid var(--border); border-radius: 6px;
+                background: var(--bg); color: var(--text); font: inherit; font-size: 13px; }
+</style>
+</head>
+<body>
+<header><span class="dot"></span><h1>Resale Scraper</h1><nav><a href="/sourcing">Outlet sourcing →</a> · <a href="/saved">Saved items</a></nav><select data-theme-pick class="theme-pick" aria-label="Colour theme"></select></header>
+<main>
+  <aside>
+    <form id="form">
+      <label for="q">Search</label>
+      <input id="q" name="q" placeholder="e.g. nike air max" autofocus>
+
+      <label>Marketplaces</label>
+      <div class="markets">
+        <label class="market"><input type="checkbox" name="market" value="vinted" checked> Vinted
+          <select id="country" name="country" aria-label="Vinted country">
+            {% for c in countries %}<option value="{{ c }}" {% if c == 'fr' %}selected{% endif %}>{{ c|upper }}</option>{% endfor %}
+          </select>
+        </label>
+        <label class="market"><input type="checkbox" name="market" value="vestiaire"> Vestiaire
+          <select id="vc_region" name="vc_region" aria-label="Vestiaire region">
+            {% for r in vc_regions %}<option value="{{ r }}">{{ r|upper }}</option>{% endfor %}
+          </select>
+        </label>
+        <div class="market grailed-row">Grailed
+          <a href="/grailed" target="_blank" rel="noopener">via bookmark ↗</a>
+        </div>
+      </div>
+      <p class="hint" id="grailedHint">Grailed / Sellpy: copy listings with the bookmark, then press Ctrl+V here.</p>
+
+      <label for="pages">Pages per marketplace</label>
+      <select id="pages" name="pages">
+        {% for n in [1,2,3,5,10,17] %}<option value="{{ n }}" {% if n == 10 %}selected{% endif %}>{{ n }}</option>{% endfor %}
+      </select>
+      <p class="hint">Vinted: 96 per page, max 10. Vestiaire: 60 per page, max 17.</p>
+
+      <label for="order">Sort</label>
+      <select id="order" name="order">
+        {% for s in sorts %}<option value="{{ s }}" {% if s == 'newest_first' %}selected{% endif %}>{{ s.replace('_',' ')|capitalize }}</option>{% endfor %}
+      </select>
+
+      <label>Price</label>
+      <div class="row">
+        <input name="price_from" type="number" min="0" step="any" placeholder="Min">
+        <input name="price_to" type="number" min="0" step="any" placeholder="Max">
+      </div>
+
+      <label>Condition</label>
+      <div class="checks">
+        {% for id, name in statuses.items() %}
+        <label><input type="checkbox" name="status" value="{{ id }}"> {{ name }}</label>
+        {% endfor %}
+      </div>
+
+      <div class="deep">
+        <div class="checks"><label><input type="checkbox" name="deep" id="deep" value="1"> Deep scrape (past each site's cap)</label></div>
+        <p class="hint">Each site caps one search (Vinted 960 items, Vestiaire 1,020). Deep scrape splits the
+          price range into bands that each fit under that limit. The Pages setting is ignored.</p>
+        <div class="row">
+          <div style="flex:1">
+            <label for="delay">Delay (s)</label>
+            <input id="delay" name="delay" type="number" min="0.5" max="10" step="0.5" value="2">
+          </div>
+          <div style="flex:1">
+            <label for="max_items">Max items</label>
+            <input id="max_items" name="max_items" type="number" min="0" step="100" placeholder="No limit">
+          </div>
+        </div>
+      </div>
+
+      <button class="primary" id="go" type="submit">Scrape</button>
+      <button id="stop" type="button" style="width:100%;margin-top:8px;display:none">Stop</button>
+      <div id="progress" style="display:none;margin-top:12px">
+        <div class="bar"><div id="barFill"></div></div>
+        <div id="progressText" class="hint" style="margin-top:6px"></div>
+      </div>
+
+      <div class="watch">
+        <div class="checks"><label><input type="checkbox" id="watch"> Watch for new listings</label></div>
+        <div class="row" style="align-items:center">
+          <span style="color:var(--muted);white-space:nowrap">every</span>
+          <select id="interval">
+            <option value="30">30 s</option><option value="60" selected>1 min</option>
+            <option value="300">5 min</option>
+          </select>
+        </div>
+        <div id="watchStatus" style="color:var(--muted);margin-top:8px;font-size:12px"></div>
+      </div>
+    </form>
+  </aside>
+
+  <section>
+    <div class="toolbar">
+      <span class="stats" id="stats">No results yet.</span>
+      <input id="filter" placeholder="Filter results…">
+      <select id="localSort">
+        <option value="">Keep order</option>
+        <option value="price_asc">Price ↑</option>
+        <option value="price_desc">Price ↓</option>
+        <option value="fav_desc">Most favourited</option>
+      </select>
+      <button id="csv" type="button">Export CSV</button>
+      <button id="json" type="button">Export JSON</button>
+    </div>
+    <div id="error" class="error"></div>
+    <div id="grid" class="grid"></div>
+    <div id="more" class="more" style="display:none"></div>
+    <div id="empty" class="empty">Enter a search and hit <b>Scrape</b>.</div>
+  </section>
+</main>
+
+<script>
+const $ = s => document.querySelector(s);
+const form = $('#form');
+let items = [];
+let knownIds = new Set();
+let newIds = new Set();
+let watchTimer = null;
+let jobId = null;
+let pollTimer = null;
+let renderLimit = 300;   // cards drawn at once; thousands of images would freeze the page
+
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt = (n, cur) => n == null ? '' : `${n.toFixed(2)} ${cur || ''}`.trim();
+
+function params() {
+  const p = new URLSearchParams(new FormData(form));
+  for (const [k, v] of [...p]) if (v === '') p.delete(k);
+  return p;
+}
+
+function render() {
+  const f = $('#filter').value.toLowerCase().trim();
+  let list = items.filter(i => !f || `${i.title} ${i.brand} ${i.size} ${i.condition}`.toLowerCase().includes(f));
+  const s = $('#localSort').value;
+  if (s === 'price_asc') list = [...list].sort((a, b) => a.price - b.price);
+  if (s === 'price_desc') list = [...list].sort((a, b) => b.price - a.price);
+  if (s === 'fav_desc') list = [...list].sort((a, b) => b.favourites - a.favourites);
+
+  const total = list.length;
+  list = list.slice(0, renderLimit);
+  $('#more').style.display = total > list.length ? '' : 'none';
+  $('#more').innerHTML = `Showing ${list.length} of ${total}. <button type="button" id="showMore">Show 300 more</button>`;
+  $('#grid').innerHTML = list.map(i => `
+    <a class="card ${newIds.has(i.id) ? 'new' : ''}" href="${esc(i.url)}" target="_blank" rel="noopener noreferrer">
+      ${newIds.has(i.id) ? '<span class="badge">NEW</span>' : ''}
+      ${i.favourites ? `<span class="fav">♥ ${i.favourites}</span>` : ''}
+      <div class="imgwrap">
+        <img src="${esc(i.photo)}" alt="" loading="lazy" referrerpolicy="no-referrer">
+        <span class="src ${esc(i.source)}">${esc(i.source)}</span>
+      </div>
+      <div class="body">
+        <div class="title" title="${esc(i.title)}">${esc(i.title)}</div>
+        <div class="meta">${esc([i.brand, i.size].filter(Boolean).join(' · '))}</div>
+        <div class="meta">${esc(i.condition)}</div>
+        <div class="price">${esc(fmt(i.price, i.currency))}
+          ${i.original_price ? `<s>${esc(fmt(i.original_price, i.currency))}</s>` : ''}
+          ${i.total_price ? `<small>(${esc(fmt(i.total_price, i.currency))} incl.)</small>` : ''}</div>
+      </div>
+    </a>`).join('');
+
+  $('#empty').style.display = list.length ? 'none' : '';
+  if (items.length) {
+    // Prices in different currencies can't be averaged together, so group them.
+    const byCur = {};
+    items.forEach(i => { if (i.price != null) (byCur[i.currency || '?'] ??= []).push(i.price); });
+    const parts = Object.entries(byCur).map(([cur, ps]) => {
+      ps.sort((a, b) => a - b);
+      const avg = ps.reduce((a, b) => a + b, 0) / ps.length;
+      return `${ps.length} in ${cur}: avg ${avg.toFixed(2)}, median ${ps[Math.floor(ps.length / 2)].toFixed(2)}`;
+    });
+    $('#stats').textContent = `${total} of ${items.length} items · ${parts.join(' · ')}`;
+  }
+}
+
+function setRunning(running) {
+  $('#go').disabled = running;
+  $('#go').innerHTML = running ? '<span class="spinner"></span> Scraping…' : 'Scrape';
+  $('#stop').style.display = running ? '' : 'none';
+}
+
+async function startJob() {
+  clearTimeout(pollTimer);
+  if (jobId) fetch(`/api/jobs/${jobId}/stop`, { method: 'POST' });
+  items = []; newIds = new Set(); knownIds = new Set(); renderLimit = 300;
+  $('#error').textContent = '';
+  $('#stats').textContent = 'Scraping…';
+  render();
+  setRunning(true);
+  $('#progress').style.display = '';
+  try {
+    const res = await fetch('/api/jobs', { method: 'POST', body: params() });
+    jobId = (await res.json()).id;
+    poll();
+  } catch (e) {
+    $('#error').textContent = 'Request failed: ' + e.message;
+    setRunning(false);
+  }
+}
+
+async function poll() {
+  const id = jobId;
+  try {
+    const d = await (await fetch(`/api/jobs/${id}?since=${items.length}`)).json();
+    if (id !== jobId) return;  // a newer job replaced this one
+    const fresh = d.items.filter(i => !knownIds.has(i.id));  // a Grailed import may have added some already
+    items.push(...fresh);
+    fresh.forEach(i => knownIds.add(i.id));
+    if (fresh.length) render();
+
+    const deep = $('#deep').checked;
+    const bar = $('#progress .bar');
+    if (deep) {
+      bar.classList.toggle('indeterminate', d.status === 'running');
+      $('#barFill').style.width = d.status === 'running' ? '' : '100%';
+    } else {
+      bar.classList.remove('indeterminate');
+      $('#barFill').style.width = (d.status === 'running' ? Math.min(100, d.pages_done / (+$('#pages').value * Object.keys(d.per_market || {a: 1}).length) * 100) : 100) + '%';
+    }
+    const rate = d.elapsed ? (d.requests / d.elapsed * 60).toFixed(0) : 0;
+    $('#progressText').innerHTML = esc(d.message) + '<br>' +
+      `${d.count} items · ${d.requests} requests (~${rate}/min) · ${d.elapsed}s` +
+      (deep ? ` · bands ${d.bands_done} done / ${d.bands_total} found` : '') +
+      '<br>' + Object.entries(d.per_market || {}).map(([m, n]) => `${esc(m)}: ${n}`).join(' · ');
+    $('#error').textContent = d.status === 'error' ? d.message : (d.warnings || []).join(' | ');
+
+    if (d.status === 'running') pollTimer = setTimeout(poll, 1000);
+    else {
+      setRunning(false);
+      if (!items.length) $('#stats').textContent = 'No items found.';
+    }
+  } catch (e) {
+    pollTimer = setTimeout(poll, 3000);
+  }
+}
+
+async function watchCheck() {
+  try {
+    const data = await (await fetch('/api/search?' + params())).json();
+    if (data.errors?.length) { $('#error').textContent = data.errors.join(' | '); return; }
+    newIds = new Set(data.items.filter(i => !knownIds.has(i.id)).map(i => i.id));
+    const fresh = data.items.filter(i => newIds.has(i.id));
+    items = [...fresh, ...items];  // new listings on top
+    fresh.forEach(i => knownIds.add(i.id));
+    $('#watchStatus').textContent = `Last check ${new Date().toLocaleTimeString()} · ${fresh.length} new`;
+    if (fresh.length) notify(fresh);
+    render();
+  } catch (e) {
+    $('#watchStatus').textContent = 'Check failed: ' + e.message;
+  }
+}
+
+function notify(fresh) {
+  document.title = `(${fresh.length}) Resale Scraper`;
+  if ('Notification' in window && Notification.permission === 'granted') {
+    const i = fresh[0];
+    new Notification(`${fresh.length} new Vinted listing(s)`, { body: `${i.title} — ${fmt(i.price, i.currency)}`, icon: i.photo });
+  }
+}
+
+form.addEventListener('submit', e => {
+  e.preventDefault();
+  startJob();
+});
+$('#stop').addEventListener('click', () => jobId && fetch(`/api/jobs/${jobId}/stop`, { method: 'POST' }));
+$('#more').addEventListener('click', e => { if (e.target.id === 'showMore') { renderLimit += 300; render(); } });
+$('#deep').addEventListener('change', () => { $('#pages').disabled = $('#deep').checked; });
+
+function setWatch() {
+  clearInterval(watchTimer);
+  watchTimer = null;
+  if ($('#watch').checked) {
+    if ('Notification' in window && Notification.permission === 'default') Notification.requestPermission();
+    if (!items.length) startJob(); else watchCheck();
+    watchTimer = setInterval(watchCheck, +$('#interval').value * 1000);
+    $('#watchStatus').textContent = 'Watching…';
+  } else {
+    $('#watchStatus').textContent = '';
+    document.title = 'Resale Scraper';
+  }
+}
+$('#watch').addEventListener('change', setWatch);
+$('#interval').addEventListener('change', () => $('#watch').checked && setWatch());
+window.addEventListener('focus', () => { document.title = 'Resale Scraper'; });
+
+$('#filter').addEventListener('input', render);
+$('#localSort').addEventListener('change', render);
+// Grailed: the bookmarklet copies {"resaleScraper":1,"items":[...]}; Ctrl+V anywhere imports it.
+async function importGrailed(payload) {
+  const hint = $('#grailedHint');
+  try {
+    const res = await fetch('/api/import', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ items: payload.items, job_id: jobId }),
+    });
+    const d = await res.json();
+    if (!res.ok) throw new Error(d.error || res.status);
+    jobId = d.job_id;
+    d.items = d.items.filter(i => !knownIds.has(i.id));
+    items.push(...d.items);
+    d.items.forEach(i => knownIds.add(i.id));
+    newIds = new Set(d.items.map(i => i.id));
+    hint.textContent = `${d.items[0] && d.items[0].source === "sellpy" ? "Sellpy" : "Grailed"}: added ${d.added} new of ${d.received} pasted (${d.received - d.added} already here).`;
+    render();
+  } catch (e) {
+    hint.textContent = 'Import failed: ' + e.message;
+  }
+}
+document.addEventListener('paste', e => {
+  const text = (e.clipboardData || window.clipboardData).getData('text');
+  if (!text || !text.trimStart().startsWith('{"resaleScraper"')) return;  // normal paste
+  e.preventDefault();
+  try { importGrailed(JSON.parse(text)); }
+  catch { $('#grailedHint').textContent = 'That clipboard data looks damaged; click the bookmark again.'; }
+});
+
+// Exports what the current job has collected so far (no re-scraping).
+const exportJob = fmt => jobId ? (location.href = `/api/jobs/${jobId}/export?format=${fmt}`)
+                               : ($('#error').textContent = 'Run a scrape first.');
+$('#csv').addEventListener('click', () => exportJob('csv'));
+$('#json').addEventListener('click', () => exportJob('json'));
+</script>
+</body>
+</html>

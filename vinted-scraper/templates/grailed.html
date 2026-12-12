@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Grailed &amp; Sellpy Import</title>
+<script src="/static/theme.js"></script>
+<style>
+  :root { --bg: #f6f7f8; --panel: #fff; --text: #1d2327; --muted: #6b7378; --border: #e2e5e8; --accent: #09787f; }
+  :root[data-theme=dark] { --bg: #121416; --panel: #1b1e21; --text: #e6e8ea; --muted: #949ba1; --border: #2c3135; --accent: #2fb3ba; }
+  :root { color-scheme: light; } :root[data-theme=dark] { color-scheme: dark; }
+  body { margin: 0; font: 15px/1.55 system-ui, -apple-system, "Segoe UI", sans-serif; background: var(--bg); color: var(--text); }
+  main { max-width: 680px; margin: 0 auto; padding: 32px 16px; }
+  h1 { font-size: 22px; margin: 0 0 6px; }
+  p.lead { color: var(--muted); margin: 0 0 24px; }
+  .card { background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 20px; margin-bottom: 16px; }
+  .bm { display: inline-block; background: var(--accent); color: #fff; text-decoration: none; font-weight: 600;
+        padding: 10px 16px; border-radius: 8px; cursor: grab; }
+  ol { padding-left: 20px; margin: 0; }
+  li { margin: 8px 0; }
+  kbd { border: 1px solid var(--border); border-bottom-width: 2px; border-radius: 4px; padding: 0 5px; font-size: 13px; }
+  .muted { color: var(--muted); font-size: 13px; }
+  a { color: var(--accent); }
+  .theme-pick { width: auto !important; padding: 4px 6px; border: 1px solid var(--border); border-radius: 6px;
+                background: var(--bg); color: var(--text); font: inherit; font-size: 13px; }
+</style>
+</head>
+<body>
+<main>
+  <div style="float:right"><select data-theme-pick class="theme-pick" aria-label="Colour theme"></select></div>
+  <h1>Add Grailed &amp; Sellpy listings</h1>
+  <p class="lead">Grailed and Sellpy can't be scraped automatically: their search data is locked to their own
+    websites (and Grailed blocks automated browsers). Instead, this bookmark copies the listings you're already
+    looking at in your own browser.</p>
+
+  <div class="card">
+    <p style="margin-top:0"><b>1. Drag this button to your bookmarks bar</b> (press <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>B</kbd> if the bar is hidden):</p>
+    <p><a class="bm" href="{{ bookmarklet }}" onclick="alert('Drag this button to your bookmarks bar instead of clicking it.'); return false;">Send to Resale Scraper</a></p>
+  </div>
+
+  <div class="card">
+    <b>2. Use it</b>
+    <ol>
+      <li>Open <a href="https://www.grailed.com/shop" target="_blank" rel="noopener noreferrer">Grailed</a> in your browser and search or filter as usual.</li>
+      <li>Scroll until the listings you want have loaded (Grailed loads 40 at a time).</li>
+      <li>Click <b>Send to Resale Scraper</b> in your bookmarks bar. It copies the listings on the page.</li>
+      <li>Switch to the <a href="/">Resale Scraper</a> tab and press <kbd>Ctrl</kbd>+<kbd>V</kbd>. They're added to the current results.</li>
+    </ol>
+    <p class="muted">Clicking again after scrolling further copies everything loaded so far; duplicates are skipped.
+      Grailed cards don't show condition, so the Condition filter doesn't apply to them.</p>
+  </div>
+
+  <div class="card">
+    <b>Comparables for outlet sourcing</b>
+    <ol>
+      <li>Search the brand and item on Grailed or <a href="https://www.sellpy.nl/search" target="_blank" rel="noopener noreferrer">Sellpy</a>.
+        For real sale prices on Grailed, use its <b>Sold</b> page (needs your Grailed login) — listings copied there are marked as sold.</li>
+      <li>Click the bookmark, switch to <a href="/sourcing">Sourcing</a> and press <kbd>Ctrl</kbd>+<kbd>V</kbd>.</li>
+      <li>Analyzed items with the same brand and garment type are re-scored right away (no new requests).</li>
+    </ol>
+  </div>
+
+  <div class="card muted">
+    If clicking the bookmark does nothing, your browser may be blocking bookmarklets on Grailed. In that case,
+    press <kbd>F12</kbd> on the Grailed or Sellpy page, open the <b>Console</b> tab, paste the contents of
+    <code>static/grailed_bookmarklet.js</code> and press <kbd>Enter</kbd>.
+  </div>
+</main>
+</body>
+</html>

@@ -1,0 +1,11 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "vinted-scraper",
+      "runtimeExecutable": "vinted-scraper\\.venv\\Scripts\\python.exe",
+      "runtimeArgs": ["vinted-scraper\\app.py"],
+      "port": 5000
+    }
+  ]
+}
